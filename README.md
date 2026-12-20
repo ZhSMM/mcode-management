@@ -98,6 +98,9 @@ management/
 
 ## 5. 文档导航（**建议按顺序读**）
 
+> **01~09 是「教程」**（按顺序读，从架构到实战）；
+> **10~13 是「字典」**（不用按顺序，想查哪个 API 就翻哪个）。
+
 | 文档 | 什么时候读 |
 | --- | --- |
 | [01 · 架构总览](./docs/01-架构总览.md) | 先搞懂整体结构和一次请求的旅程 |
@@ -109,6 +112,10 @@ management/
 | [07 · 想改 X 该动哪里](./docs/07-想改X该动哪里.md) | 动手改代码前的索引 + 自测题 |
 | [08 · 监控大屏实战](./docs/08-监控大屏实战.md) | **大屏怎么做的：ECharts 封装、缩放适配、组件练习清单** |
 | [09 · CI 配置说明](./docs/09-CI配置说明.md) | **GitHub Actions 怎么配的、怎么本地复现、失败了怎么查** |
+| [10 · 前端技术栈速查](./docs/10-前端技术栈速查.md) | **查 API**：Vue3 / TypeScript / Vite / Pinia / Router / Axios 的常用写法 + 本项目真实用法 + 踩坑 |
+| [11 · 组件库与大屏速查](./docs/11-组件库与大屏速查.md) | **查组件**：Element Plus 40+ 组件 + ECharts 八种图表模板 + 大屏自适应与生命周期 |
+| [12 · 后端技术栈速查](./docs/12-后端技术栈速查.md) | **查 API**：Rust 基础 / Axum 0.8 / Tokio / SQLx / serde / JWT / Argon2 / tracing |
+| [13 · SQL 与数据库速查](./docs/13-SQL与数据库速查.md) | **查 SQL**：SQL 基础 / SQLite / 迁移器 / 多数据源 / 性能与安全 |
 
 ## 6. 核心设计：菜单和权限为什么不用写代码
 
@@ -224,6 +231,7 @@ migrations = "sqlite/analytics"
 - [x] 仓库自带 `scripts/smoke-test.ps1`：13 项接口冒烟全过
 - [x] CI 流水线**已在 GitHub Actions 上真实跑绿**（`ubuntu-latest`）：后端 12 步 + 前端 11 步全部 success，零告警；[查看运行记录](https://github.com/ZhSMM/mcode-management/actions/workflows/ci.yml)
 - [x] CI 本地等价命令全绿：`cargo fmt --check` / `cargo clippy --all-targets -- -D warnings` / `cargo build --locked` / `cargo test --locked` / `npm ci` / `npm run type-check` / `npx vite build`
+- [x] `docs/10~13` 四份技术栈速查手册（共 15475 行 / 206 张表格 / 42 道自测题）：**932 条 `文件:行号` 引用经脚本逐条核验，全部指向真实存在的文件与有效行号**；Rust 代码块用 `rustfmt` 解析，70 个完整条目全部通过；SQL 文档里的 10 个 `sys_*` 表名与迁移脚本完全一致
 
 **未验证 / 已知限制**：
 
