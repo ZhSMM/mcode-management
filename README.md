@@ -204,7 +204,7 @@ migrations = "sqlite/analytics"
 **已验证**：
 
 - [x] 后端 `cargo build` 通过，**零 warning**；`cargo fmt` 干净
-- [x] 后端 `cargo test` 通过：**27 个单元测试 + 13 个集成测试 = 40 项全绿**
+- [x] 后端 `cargo test` 通过：**28 个单元测试 + 13 个集成测试 = 41 项全绿**
 - [x] 启动自动执行 Flyway 风格迁移并建表写入种子数据；**二次启动不重复执行**（历史表 `skipped=2`）
 - [x] 新增 `V3__add_screen_menu.sql` 增量迁移：自动新增「监控大屏」菜单，已实测 `applied=1 skipped=2`
 - [x] 篡改已执行脚本后重启**拒绝启动**并给出明确报错（checksum 校验生效）
@@ -232,7 +232,7 @@ migrations = "sqlite/analytics"
 - [ ] SQLite 未启用 WAL（SQLx `Any` 驱动无法通过 URL 设 PRAGMA），高并发写入依赖 5s busy_timeout
 - [ ] 生产部署（Nginx 反代、TLS、进程守护）未配置
 
-**联调时发现并已修复的 5 个真实缺陷**（可作为「前后端契约怎么对齐」的教材）：
+**联调时发现并已修复的 6 个真实缺陷**（可作为「前后端契约怎么对齐」的教材）：
 
 | 缺陷 | 现象 | 根因 | 修复 |
 | --- | --- | --- | --- |
@@ -241,12 +241,16 @@ migrations = "sqlite/analytics"
 | 部门下拉无数据 | 前端调 `GET /depts` 得到 404，退化成手填部门 ID | 契约没定义部门接口 | 新增 `/api/depts` 接口（扁平列表 + `system:user:list` 权限） |
 | **登录页只有半屏** | 登录页高度塌陷成「卡片高度」，渐变背景只覆盖上半屏；后台布局页同样受影响 | `App.vue` 的 `.app-root` 没有高度 → `height: 100%` 逐级解析到 `auto` 后失效 | `.app-root` 补 `height: 100%`；登录页改用 `min-height: 100vh` |
 | **大屏整屏为 0 且图表不显示** | 指标全是 0、只有 2 个 canvas、控制台报 `radarLayout` 异常 | 数据到达前就渲染图表 → 雷达图 `indicator` 为空 → ECharts 内部抛错 → **异常中断了后续所有 mounted 钩子**，连「调接口拉数据」都没执行 | `useECharts` 改为「先 init、后渲染」；雷达图加空数据兜底；每个图表用 `safeRender` 隔离错误 |
+| **SQLite 路径跨平台解析不一致** | 本地 Windows 全绿，CI 的 ubuntu 上 `sqlite路径去掉前缀并相对backend目录` 测试失败：`/opt/app/backend/C:/tmp/x.db` | `Path::is_absolute()` 的行为**依赖运行平台**——Windows 认为 `C:/...` 是绝对路径，Linux 认为不是，于是被当成相对路径拼到 backend 目录后面 | 新增跨平台一致的 `is_absolute_path()`：额外识别 Windows 盘符与 Unix 根路径，让同一份 `datasources.toml` 在任何平台上解析结果相同 |
 
 > **教训 1**：Rust 字段用 snake_case、前端用 camelCase 时，**每个 serde 结构体都要写 `#[serde(rename_all = "camelCase")]`**，漏一个就会静默失配。
 >
 > **教训 2**：CSS 的 `height: 100%` 是相对**父元素**的；链路上任何一环没有确定高度，整条链都会退化成 `auto`。要铺满视口，用 `100vh` 更稳。
 >
 > **教训 3**：**Vue 的生命周期钩子里抛异常会中断后续钩子**。所以「取数据」和「渲染图表」必须分开隔离，否则一个图表的配置错误会让整页数据都加载不出来。
+>
+> **教训 4**：**`Path::is_absolute()` 是平台相关函数**。在 Windows 上跑绿的代码，到 Linux 上可能行为不同。
+> CI 的价值就在这里——它给你一台**你没在本地用过的操作系统**。
 
 ---
 

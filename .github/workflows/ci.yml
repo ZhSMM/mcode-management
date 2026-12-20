@@ -13,7 +13,11 @@
 #   - `dtolnay/rust-toolchain` 装 Rust 工具链（含 rustfmt / clippy 组件）
 #   - `Swatinem/rust-cache`   缓存 ~/.cargo 与 target/，把编译时间从 3 分钟降到 1 分钟内
 #   - `actions/setup-node`    装 Node.js，并可开启 npm 缓存
-#   - `needs`                 job 之间的依赖关系；`fail-fast: false` 让两个 job 都能跑完再报错
+#   - `actions/upload-artifact` 上传构建产物（可从 Actions 页面下载）
+#
+# 版本说明：官方 Action 目前最新 major 是 v7（内部跑在 Node 24 上）。
+#   v4 那一批还跑在 Node 20 上，GitHub 已经打了「Node.js 20 已废弃」的告警，
+#   所以这里统一用 v7，消掉告警噪音。
 # ============================================================================
 
 name: CI
@@ -42,9 +46,9 @@ jobs:
     name: 后端 (Rust)
     runs-on: ubuntu-latest
 
-    # 默认情况下，一个 job 失败后同层其它 job 会被取消。
-    # 这里关掉 fail-fast，让前端检查也能独立跑完，这样一次 push 就能看到所有问题，
-    # 而不是修完 Rust 再跑一次才知道前端也红了。
+    # 说明：backend 与 frontend 两个 job 之间**没有 needs 依赖**，
+    # 所以它们是并行跑的、互不取消——后端挂了前端照样会跑完。
+    # 好处是一次 push 就能看到全部问题，而不是修完 Rust 再跑一次才知道前端也红了。
     defaults:
       run:
         # 后端的代码和配置都在 backend/ 子目录下，所以让每条命令都自动进这个目录。
@@ -52,7 +56,7 @@ jobs:
 
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 安装 Rust 工具链
         uses: dtolnay/rust-toolchain@stable
@@ -94,7 +98,7 @@ jobs:
       # 产物：把编译好的二进制上传，作为 Actions 的 artifact 下载。
       # 步骤失败时不阻断流水线（continue-on-error），因为测试失败才是真正的红灯。
       - name: 上传编译产物
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: management-backend-linux
           path: backend/target/debug/management-backend
@@ -114,11 +118,11 @@ jobs:
 
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Node 22 是当前 LTS。Vite 7 要求 Node >= 20.19 / 22.12，选 22 最稳。
       - name: 安装 Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           # 开启 npm 缓存：把 ~/.npm 缓存下来，省掉每次重新下载依赖的时间。
@@ -156,7 +160,7 @@ jobs:
         run: npx vite build
 
       - name: 上传前端产物
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: management-frontend-dist
           path: frontend/dist

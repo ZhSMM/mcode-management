@@ -144,6 +144,41 @@ impl DataSourceRegistry {
     }
 }
 
+/// 判断一段路径文本是不是「绝对路径」。
+///
+/// 做什么：在操作系统自己的判断之外，额外识别 **Windows 盘符形式**（`C:/...`、`C:\...`）。
+///
+/// 为什么：Rust 的 `Path::is_absolute()` **行为依赖运行平台**——
+///   在 Windows 上 `C:/data/x.db` 是绝对路径；
+///   在 Linux 上它不是（Linux 只把以 `/` 开头的当绝对路径），
+///   于是同一个 `datasources.toml` 在两个平台上的解析结果不一样：
+///   Linux 上会被当成相对路径拼到 backend 目录后面，
+///   得到 `/opt/app/backend/C:/data/x.db` 这种谁也打不开的路径。
+///
+///   配置文件是**数据**，它的含义不应该因为「服务部署在哪台机器上」而改变。
+///   所以这里把盘符判断写死，让行为在任何平台上一致。
+///   （代价是：在 Linux 上真填一个 `C:/...` 路径仍然打不开——但那是配置写错了，
+///     至少报错信息指向的是「文件不存在」，而不是一个诡异的拼接路径。）
+fn is_absolute_path(raw: &str) -> bool {
+    if Path::new(raw).is_absolute() {
+        return true;
+    }
+    // Windows 盘符形式：至少 3 个字符 —— 字母 + ':' + '/' 或 '\'
+    let bytes = raw.as_bytes();
+    if bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && (bytes[2] == b'/' || bytes[2] == b'\\')
+    {
+        return true;
+    }
+    // Unix 根路径形式（以 '/' 开头）。
+    // 在 Windows 上 Rust 认为它不是绝对路径（没有盘符），
+    // 但它其实指向「当前盘符的根目录」，语义上仍然是绝对的，
+    // 这里一并认定，避免同一份配置在不同平台上解析结果不同。
+    raw.starts_with('/')
+}
+
 /// 把 SQLite 的配置 URL 解析成**实际文件路径**。
 ///
 /// 做什么：剥掉 `sqlite://` 前缀，剩下的部分当作「相对 backend 目录」的路径。
@@ -158,7 +193,9 @@ pub fn resolve_sqlite_path(url: &str) -> PathBuf {
         .trim_start_matches("sqlite:");
 
     let path = Path::new(raw);
-    if path.is_absolute() {
+    // 注意这里用 is_absolute_path 而不是 Path::is_absolute()，
+    // 原因见上面那个函数的注释（跨平台一致性）。
+    if is_absolute_path(raw) {
         return path.to_path_buf();
     }
     crate::config::backend_dir().join(path)
@@ -447,8 +484,20 @@ mod tests {
         assert!(path.is_absolute());
         assert!(path.ends_with("data/primary.db") || path.ends_with("data\\primary.db"));
 
-        // 绝对路径原样保留
+        // Windows 盘符形式的绝对路径原样保留。
+        // 这一条必须跨平台一致：以前直接用 Path::is_absolute()，
+        // 在 Linux 上 `C:/tmp/x.db` 会被误判成相对路径、拼到 backend 目录后面，
+        // 变成 `/opt/app/backend/C:/tmp/x.db` 这种打不开的路径。
+        // 这是 GitHub Actions（ubuntu-latest）跑测试时抓到的真实缺陷。
         let abs = PathBuf::from("C:/tmp/x.db");
+        assert_eq!(resolve_sqlite_path(&abs.to_string_lossy()), abs);
+    }
+
+    #[test]
+    fn unix根路径形式也原样保留() {
+        // `/data/x.db` 在 Linux 上是绝对路径，在 Windows 上 Rust 认为是「有根无盘符」。
+        // 两种平台都按绝对路径处理，保证同一份配置解析结果一致。
+        let abs = PathBuf::from("/data/x.db");
         assert_eq!(resolve_sqlite_path(&abs.to_string_lossy()), abs);
     }
 
