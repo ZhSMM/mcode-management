@@ -222,7 +222,8 @@ migrations = "sqlite/analytics"
       登录 → 侧边栏含「监控大屏」→ 进入大屏 → **8 个图表 canvas + 10 个面板 + 6 张指标卡 + 8 条告警 + 6 行日志全部渲染，控制台零错误**
 - [x] 登录页高度修复后浏览器实测：渐变背景铺满整个视口，登录卡片垂直居中
 - [x] 仓库自带 `scripts/smoke-test.ps1`：13 项接口冒烟全过
-- [x] CI 流水线本地等价命令全绿：`cargo fmt --check` / `cargo clippy --all-targets -- -D warnings` / `cargo build --locked` / `cargo test --locked` / `npm ci` / `npm run type-check` / `npx vite build`
+- [x] CI 流水线**已在 GitHub Actions 上真实跑绿**（`ubuntu-latest`）：后端 12 步 + 前端 11 步全部 success，零告警；[查看运行记录](https://github.com/ZhSMM/mcode-management/actions/workflows/ci.yml)
+- [x] CI 本地等价命令全绿：`cargo fmt --check` / `cargo clippy --all-targets -- -D warnings` / `cargo build --locked` / `cargo test --locked` / `npm ci` / `npm run type-check` / `npx vite build`
 
 **未验证 / 已知限制**：
 
