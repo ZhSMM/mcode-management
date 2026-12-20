@@ -1,0 +1,41 @@
+/**
+ * 在架构中的位置：全局样式变量（CSS 自定义属性）。
+ *
+ * 初学者先看这里：
+ *   CSS 变量（`--xxx`）可以集中管理颜色、尺寸，改一处全局生效，
+ *   比到处硬编码 `#1890ff` 好维护。
+ *   在 CSS 里用 `var(--app-primary-color)` 引用。
+ *
+ * 用到的 API / 关键概念：
+ *   - :root 选择器代表 HTML 根元素，变量定义在这里，全页面都能用；
+ *   - Element Plus 的主题色是 #409eff，这里与它保持一致。
+ */
+
+:root {
+  /* 主色 */
+  --app-primary-color: #409eff;
+  --app-success-color: #67c23a;
+  --app-warning-color: #e6a23c;
+  --app-danger-color: #f56c6c;
+  --app-info-color: #909399;
+
+  /* 文字 */
+  --app-text-primary: #303133;
+  --app-text-regular: #606266;
+  --app-text-secondary: #909399;
+
+  /* 边框与背景 */
+  --app-border-color: #dcdfe6;
+  --app-border-light: #e4e7ed;
+  --app-bg-page: #f0f2f5;
+  --app-bg-container: #ffffff;
+
+  /* 尺寸 */
+  --app-sidebar-width: 220px;
+  --app-sidebar-collapsed-width: 64px;
+  --app-navbar-height: 56px;
+
+  /* 圆角与阴影 */
+  --app-radius: 4px;
+  --app-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.08);
+}

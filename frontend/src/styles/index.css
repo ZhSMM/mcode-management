@@ -1,0 +1,148 @@
+/**
+ * 在架构中的位置：全局样式（重置样式 + 布局辅助类 + Element Plus 微调）。
+ *
+ * 初学者先看这里：
+ *   1. `@import './variables.css'` 把变量引进来；
+ *   2. 下面的样式是全站通用的"零件"：页面容器、搜索栏、工具栏、表格间距等；
+ *      页面组件里直接用 class="search-form" 就能得到统一外观，不必每个页面重写 CSS。
+ *
+ * 用到的 API / 关键概念：
+ *   - CSS 自定义属性 var(--xxx)；
+ *   - 媒体查询 @media：做响应式（小屏自动隐藏侧边栏）。
+ */
+@import './variables.css';
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', Arial, sans-serif;
+  font-size: 14px;
+  color: var(--app-text-primary);
+  background-color: var(--app-bg-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* ---------------- 通用布局辅助类 ---------------- */
+
+/** 页面容器：给路由页面统一的内边距 */
+.page-container {
+  padding: 16px;
+}
+
+/** 搜索表单：横向排列、间距统一 */
+.search-form {
+  .el-form-item {
+    margin-bottom: 12px;
+  }
+}
+
+/** 工具栏：表格上方的按钮区 */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+/** 分页器：右对齐 */
+.pagination-wrapper {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+/** 小工具类 */
+.mt-8 {
+  margin-top: 8px;
+}
+.mt-12 {
+  margin-top: 12px;
+}
+.mt-16 {
+  margin-top: 16px;
+}
+.mb-8 {
+  margin-bottom: 8px;
+}
+.mb-12 {
+  margin-bottom: 12px;
+}
+.ml-8 {
+  margin-left: 8px;
+}
+.w-120 {
+  width: 120px;
+}
+.w-160 {
+  width: 160px;
+}
+.w-200 {
+  width: 200px;
+}
+.text-muted {
+  color: var(--app-text-secondary);
+}
+
+/* ---------------- Element Plus 微调 ---------------- */
+
+/** 让表格里的操作列按钮紧凑一些 */
+.el-table .el-button + .el-button {
+  margin-left: 8px;
+}
+
+/** 弹窗里的表单底部按钮区 */
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/** 统计卡片（首页用） */
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--app-radius);
+  background: var(--app-bg-container);
+  box-shadow: var(--app-shadow);
+}
+
+.stat-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-size: 24px;
+  color: #fff;
+}
+
+.stat-card__value {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.stat-card__title {
+  font-size: 13px;
+  color: var(--app-text-secondary);
+}

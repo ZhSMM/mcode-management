@@ -1,0 +1,73 @@
+[package]
+name = "management-backend"
+version = "0.1.0"
+edition = "2021"
+description = "MCode 管理框架后端（Rust + Axum 0.8 + SQLx 0.8，多数据源 + Flyway 风格迁移）"
+rust-version = "1.75"
+
+# lib 目标：把业务代码做成库，集成测试（tests/api_test.rs）才能直接引用。
+[lib]
+name = "management_backend"
+path = "src/lib.rs"
+
+# bin 目标：真正的服务进程入口。
+[[bin]]
+name = "management-backend"
+path = "src/main.rs"
+
+[dependencies]
+# --- Web 框架 ---
+# Axum 0.8：注意路径参数语法是 /{id}（0.7 及以前是 /:id）
+axum = { version = "0.8", features = ["macros"] }
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.6", features = ["cors", "trace"] }
+
+# --- 数据库 ---
+# 只用「运行时查询」，所以不需要 sqlx 的 "macros" 特性（但 any 特性会带上，无副作用）
+sqlx = { version = "0.8", default-features = false, features = [
+    "runtime-tokio",
+    "tls-rustls",
+    "any",
+    "sqlite",
+    "mysql",
+    "postgres",
+    "json",
+] }
+
+# --- 认证与安全 ---
+jsonwebtoken = "9"
+argon2 = "0.5"
+
+# --- 序列化 / 配置 ---
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+dotenvy = "0.15"
+
+# --- 工具 ---
+sha2 = "0.10"
+chrono = "0.4"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+# 集成测试用 tower::ServiceExt::oneshot 直接调用路由，无需真的监听端口
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+
+# ---------------------------------------------------------------------------
+# 项目级 Clippy 规则
+# ---------------------------------------------------------------------------
+# 说明：本项目是「教学型」代码，注释密度很高，中文教学注释里大量使用
+#   Markdown 列表。clippy 的 doc_lazy_continuation 规则要求列表的续行
+#   必须比列表符号再缩进一级，否则会报 "doc list item without indentation"。
+#   我们的注释是给人读的紧凑排版，不打算为了迁就 lint 去改动措辞，
+#   所以在这里统一豁免（其余 lint 全部保持开启，CI 用 -D warnings 卡住）。
+[lints.clippy]
+doc_lazy_continuation = "allow"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

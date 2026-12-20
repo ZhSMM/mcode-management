@@ -1,0 +1,30 @@
+{
+  "name": "mcode-management-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MCode 管理框架前端：Vue3 + TypeScript + Vite + Element Plus + Pinia + Vue Router + Axios",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "type-check": "vue-tsc --noEmit",
+    "type-check:node": "vue-tsc --noEmit -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.2",
+    "axios": "^1.22.0",
+    "echarts": "^6.1.0",
+    "element-plus": "^2.14.10",
+    "pinia": "^4.1.1",
+    "vue": "^3.5.48",
+    "vue-router": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.8",
+    "vue-tsc": "^3.4.3"
+  }
+}

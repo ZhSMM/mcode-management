@@ -1,0 +1,37 @@
+# ============================================================================
+# 多数据源配置
+#
+# 【初学者须知】
+#   1. `default` 指定「默认数据源」，业务表（用户/角色/菜单等）都在这里。
+#   2. 下面每一段 `[xxx]` 就是一个独立数据源：**独立连接池 + 独立迁移目录 + 独立迁移历史**。
+#   3. 新增数据源只要照抄一段，例如加一个 MySQL：
+#        [report]
+#        kind = "mysql"
+#        url  = "mysql://root:pass@127.0.0.1:3306/report"
+#        migrations = "mysql/report"
+#        run_migrations = true
+#        max_connections = 5
+#      然后把 migrations/mysql/report/V1__xxx.sql 放好，重启即生效，代码不用改。
+#   4. `migrations` 是相对 `backend/migrations/` 的路径，规则是 <引擎>/<数据源名>。
+#   5. kind = "sqlite" 时，url 会去掉 `sqlite://` 前缀，剩下的部分当作
+#      **相对 backend 目录** 的文件路径，父目录会自动创建。
+# ============================================================================
+
+# 默认数据源名称
+default = "primary"
+
+# 主库：业务表（用户、角色、菜单、字典、参数）
+[primary]
+kind = "sqlite"                       # sqlite | mysql | postgres
+url = "sqlite://./data/primary.db"    # sqlite 时也允许直接写 "./data/primary.db"
+migrations = "sqlite/primary"        # 迁移脚本目录（相对 backend/migrations/）
+run_migrations = true                 # 启动时是否自动执行迁移
+max_connections = 10
+
+# 分析库：操作日志表（演示跨数据源读写）
+[analytics]
+kind = "sqlite"
+url = "sqlite://./data/analytics.db"
+migrations = "sqlite/analytics"
+run_migrations = true
+max_connections = 5

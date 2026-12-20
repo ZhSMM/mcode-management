@@ -1,0 +1,38 @@
+# ============================================================================
+# 行尾统一规则（.gitattributes）
+# ----------------------------------------------------------------------------
+# 为什么需要这个文件？
+#   Windows 上 Git 默认会把仓库里的 LF 自动转成 CRLF 写回工作区，
+#   而 Linux / macOS 上默认保持 LF。如果不写死规则，同一份代码在不同机器上
+#   会出现「整份文件都被标记为已修改」这种假 diff（especially 在 CI 上跑
+#   `cargo fmt --check` 时，Windows 生成的 CRLF 会让 rustfmt 判定格式不合规）。
+#
+# 规则说明：
+#   - `* text=auto eol=lf`：所有文本文件在仓库里统一存 LF；
+#     检出到工作区时，除下面几条特例外也保持 LF。
+#   - Windows 批处理脚本必须用 CRLF，否则 cmd.exe 解析会出问题。
+#   - PowerShell 脚本用 CRLF 更符合 Windows 习惯。
+#   - 二进制文件（图片、字体等）标记为 -text，禁止任何行尾转换。
+# ============================================================================
+
+* text=auto eol=lf
+
+# Windows 批处理：cmd.exe 依赖 CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# PowerShell 脚本
+*.ps1 text eol=crlf
+
+# 二进制文件：禁止行尾转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.zip binary
+*.db binary
+*.exe binary

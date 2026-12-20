@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!--
+  在架构中的位置：整个前端应用的 HTML 入口（Vite 的 index.html）。
+  初学者先看这里：
+    浏览器加载这个文件 → 发现 <script type="module" src="/src/main.ts"> →
+    Vite 把 main.ts 及其依赖编译成浏览器能执行的 JS → 挂载到 <div id="app"> 上。
+  用到的 API / 关键概念：
+    - Vue 3 应用挂载点：id="app" 的元素就是整个 SPA 的容器；
+    - type="module"：让浏览器按 ES Module 规范加载脚本，Vite 依赖这一点做按需编译。
+-->
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MCode 管理框架</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

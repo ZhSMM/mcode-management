@@ -1,0 +1,21 @@
+# ===== Rust 编译产物 =====
+target/
+**/*.rs.bk
+
+# ===== 本地密钥与配置 =====
+.env
+.env.local
+!.env.example
+
+# ===== 运行时生成的 SQLite 数据库文件 =====
+# 数据库由程序启动时自动创建（含迁移历史），不需要提交
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# ===== 日志与临时文件 =====
+*.log
+logs/
+tmp/

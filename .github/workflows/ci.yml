@@ -1,0 +1,164 @@
+# ============================================================================
+# CI：持续集成流水线
+# ----------------------------------------------------------------------------
+# 在架构中的位置：项目的「自动化质量门禁」。任何人（包括你自己）往 main 分支
+#   推代码，GitHub 都会自动跑一遍这里的检查；红绿灯直接显示在 PR 页面和仓库首页。
+# 初学者先看这里：CI 解决的是「代码在我电脑上能跑，换台机器就崩」的问题。
+#   本项目把两条最容易在别人机器上出问题的链路都自动化了：
+#     1) 后端：格式( fmt ) → 静态检查( clippy ) → 编译( build ) → 单元/集成测试( test )
+#     2) 前端：依赖安装( npm ci ) → 类型检查( type-check ) → 打包( build )
+#   顺序是有讲究的：从快到慢，格式检查 1 秒就能失败，没必要先花 3 分钟编译。
+# 用到的 API / 关键概念：
+#   - `actions/checkout`      拉取代码到 runner
+#   - `dtolnay/rust-toolchain` 装 Rust 工具链（含 rustfmt / clippy 组件）
+#   - `Swatinem/rust-cache`   缓存 ~/.cargo 与 target/，把编译时间从 3 分钟降到 1 分钟内
+#   - `actions/setup-node`    装 Node.js，并可开启 npm 缓存
+#   - `needs`                 job 之间的依赖关系；`fail-fast: false` 让两个 job 都能跑完再报错
+# ============================================================================
+
+name: CI
+
+# 触发条件：
+#   - 推送到 main 分支
+#   - 任何分支发起的 PR（开 PR 时先验证，绿了再合并）
+#   - 手动触发（workflow_dispatch），可以在 GitHub 网页上点 "Run workflow"
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# 并发控制：同一个分支重复推送时，取消上一轮还没跑完的任务，省 Actions 配额。
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # --------------------------------------------------------------------------
+  # 后端 job：Rust 侧的四道关卡
+  # --------------------------------------------------------------------------
+  backend:
+    name: 后端 (Rust)
+    runs-on: ubuntu-latest
+
+    # 默认情况下，一个 job 失败后同层其它 job 会被取消。
+    # 这里关掉 fail-fast，让前端检查也能独立跑完，这样一次 push 就能看到所有问题，
+    # 而不是修完 Rust 再跑一次才知道前端也红了。
+    defaults:
+      run:
+        # 后端的代码和配置都在 backend/ 子目录下，所以让每条命令都自动进这个目录。
+        working-directory: backend
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Rust 工具链
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          # components 里列出的子工具会被一起装上，缺一个后面的步骤就会找不到命令。
+          components: rustfmt, clippy
+
+      - name: 缓存 Rust 编译产物
+        uses: Swatinem/rust-cache@v2
+        with:
+          # cargo 命令在哪跑，就把哪个目录作为缓存 key 的组成部分。
+          workspaces: backend
+
+      # --- 关卡 1：代码格式 ---
+      # cargo fmt 会重排代码；--check 表示「只检查不改」，有不符合规范就退出码非 0。
+      - name: 检查代码格式 (cargo fmt)
+        run: cargo fmt --all -- --check
+
+      # --- 关卡 2：静态检查 ---
+      # clippy 是 Rust 的 lint 工具，专门挑「能编译但写得很糟」的代码。
+      # -D warnings 把 warning 当成 error：警告也必须清零，杜绝「攒一堆警告再清理」。
+      # --all-targets 连测试代码、示例代码也一起检查。
+      - name: 静态检查 (cargo clippy)
+        run: cargo clippy --all-targets -- -D warnings
+
+      # --- 关卡 3：编译 ---
+      # --locked 表示严格按 Cargo.lock 里锁定的版本下载依赖。
+      # 好处：本地能编译的版本，CI 一定用同一个版本，不会因为「今天 crates.io 发了新版」而突然挂掉。
+      - name: 编译 (cargo build)
+        run: cargo build --locked
+
+      # --- 关卡 4：测试 ---
+      # 单元测试 + 集成测试一起跑。集成测试会真的起一个路由实例、用临时 SQLite 库跑接口。
+      # 这里的 SQLite 是编译期把 SQLite 源码一起编进去的（bundled 模式），
+      # 所以 runner 上不需要额外 apt install sqlite3。
+      - name: 运行测试 (cargo test)
+        run: cargo test --locked
+
+      # 产物：把编译好的二进制上传，作为 Actions 的 artifact 下载。
+      # 步骤失败时不阻断流水线（continue-on-error），因为测试失败才是真正的红灯。
+      - name: 上传编译产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: management-backend-linux
+          path: backend/target/debug/management-backend
+          retention-days: 7
+        continue-on-error: true
+
+  # --------------------------------------------------------------------------
+  # 前端 job：Vue3 侧的三道关卡
+  # --------------------------------------------------------------------------
+  frontend:
+    name: 前端 (Vue3 + TS)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      # Node 22 是当前 LTS。Vite 7 要求 Node >= 20.19 / 22.12，选 22 最稳。
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          # 开启 npm 缓存：把 ~/.npm 缓存下来，省掉每次重新下载依赖的时间。
+          cache: npm
+          # 告诉 setup-node 缓存哪个目录下的 lock 文件来算缓存 key。
+          cache-dependency-path: frontend/package-lock.json
+
+      # npm ci = 严格按照 package-lock.json 装依赖。
+      # 与 npm install 的区别：npm install 可能悄悄升级依赖，npm ci 一定照锁文件装，
+      # 因此可复现——这正是 CI 需要的行为。
+      - name: 安装依赖 (npm ci)
+        run: npm ci
+
+      # esbuild 的原生二进制是通过 postinstall 脚本下载的。
+      # 极少数情况下（网络抖动 / npm 版本差异）这个脚本会被跳过，
+      # 后面 vite build 会报 "You installed esbuild for another platform"，
+      # 所以这里手动再跑一次安装脚本兜底（文件不存在就跳过，不会让流水线失败）。
+      - name: 确保 esbuild 原生二进制就位
+        run: |
+          if [ -f node_modules/esbuild/install.js ]; then
+            node node_modules/esbuild/install.js
+          fi
+
+      # --- 关卡 1：类型检查 ---
+      # vue-tsc 会把 .vue 文件里的 <script setup lang="ts"> 也当 TypeScript 检查。
+      # 这一步能挡住 90% 的前端低级错误：变量名拼错、类型不匹配、导入了不存在的成员。
+      - name: 类型检查 (vue-tsc)
+        run: npm run type-check
+
+      # --- 关卡 2：打包 ---
+      # vite build 会做真正的生产构建（代码分割、压缩、资源哈希）。
+      # 注意 package.json 里的 build 脚本是 "vue-tsc --noEmit && vite build"，
+      # 也就是打包时会再跑一遍类型检查；这里单独写 vite build 是为了拿到更清晰的报错分工。
+      - name: 生产构建 (vite build)
+        run: npx vite build
+
+      - name: 上传前端产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: management-frontend-dist
+          path: frontend/dist
+          retention-days: 7
+        continue-on-error: true
