@@ -231,7 +231,7 @@ migrations = "sqlite/analytics"
 - [x] 仓库自带 `scripts/smoke-test.ps1`：13 项接口冒烟全过
 - [x] CI 流水线**已在 GitHub Actions 上真实跑绿**（`ubuntu-latest`）：后端 12 步 + 前端 11 步全部 success，零告警；[查看运行记录](https://github.com/ZhSMM/mcode-management/actions/workflows/ci.yml)
 - [x] CI 本地等价命令全绿：`cargo fmt --check` / `cargo clippy --all-targets -- -D warnings` / `cargo build --locked` / `cargo test --locked` / `npm ci` / `npm run type-check` / `npx vite build`
-- [x] `docs/10~13` 四份技术栈速查手册（共 15475 行 / 206 张表格 / 42 道自测题）：**932 条 `文件:行号` 引用经脚本逐条核验，全部指向真实存在的文件与有效行号**；Rust 代码块用 `rustfmt` 解析，70 个完整条目全部通过；SQL 文档里的 10 个 `sys_*` 表名与迁移脚本完全一致
+- [x] `docs/10~13` 四份技术栈速查手册（共 15471 行 / 206 张表格 / 42 道自测题）：**932 条 `文件:行号` 引用经脚本逐条核验，全部指向真实存在的文件与有效行号**；Rust 代码块用 `rustfmt` 解析，70 个完整条目全部通过；SQL 文档里的 10 个 `sys_*` 表名与迁移脚本完全一致
 
 **未验证 / 已知限制**：
 
